@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPG Multi-Char Sheet PRO</title>
+    <style>
+        :root {
+            --gold: #d4af37; --bg: #0f0f0f; --card: #1a1a1a;
+            --input-bg: #121212; --text: #e0e0e0; --border: #333;
+            --accent: #222; --danger: #e74c3c; --success: #27ae60;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 10px; font-size: 14px; padding-bottom: 80px; }
+        
+        .char-selector { display: flex; gap: 8px; margin-bottom: 15px; justify-content: center; position: sticky; top: 0; z-index: 110; background: var(--bg); padding: 5px; }
+        .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; flex-grow: 1; text-align: center; }
+        .tab-btn.active { background: var(--gold); color: black; border-color: var(--gold); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .section { background: var(--card); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px; }
+        h2 { color: var(--gold); font-size: 0.95rem; text-transform: uppercase; margin: 0 0 10px; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .field { width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; margin-bottom: 5px; outline: none; font-size: 1.1rem; }
+        .row { display: flex; align-items: center; justify-content: space-between; background: var(--accent); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+        
+        .btn-ctrl { background: #444; color: white; border: none; width: 38px; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1.3rem; }
+        .plus { background: #555; min-width: 45px; }
+        
+        .header-btns { display: flex; gap: 10px; align-items: center; }
+        .scroll-btn { font-size: 1.6rem; cursor: pointer; filter: sepia(1) saturate(2); }
+        .avatar-box { width: 38px; height: 38px; border-radius: 50%; background: var(--input-bg); cursor: pointer; border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center; color: #3498db; font-size: 1.2rem; }
+        
+        .val-display { width: 40px; display: inline-block; text-align: center; font-weight: bold; color: var(--gold); font-size: 1.3rem; }
+        
+        /* Стили для текущего HP/MP */
+        .cur-val-input { width: 50px; background: #000; border: 1px solid var(--gold); color: #fff; text-align: center; border-radius: 4px; font-weight: bold; font-size: 1.1rem; margin-right: 10px; padding: 2px; }
+
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .menu-btn { background: var(--accent); border: 1px solid var(--gold); color: var(--gold); padding: 12px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; cursor: pointer; text-align: center; text-transform: uppercase; }
+
+        .rep-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .rep-item { background: var(--accent); padding: 10px 5px; border-radius: 6px; text-align: center; border: 1px solid #333; }
+        .rep-label { font-size: 0.85rem; color: #bbb; margin-bottom: 4px; display: block; text-transform: uppercase; }
+        .rep-val { font-size: 1.3rem; font-weight: bold; color: var(--gold); cursor: pointer; }
+
+        .equip-label { font-size: 0.8rem; color: var(--gold); text-transform: uppercase; margin-bottom: 3px; display: block; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; z-index: 1000; padding: 10px; align-items: center; justify-content: center; }
+        .modal-content { width: 100%; max-width: 600px; background: var(--card); border: 1px solid var(--gold); border-radius: 12px; padding: 20px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close { position: absolute; top: 10px; right: 15px; color: var(--gold); font-size: 2.2rem; cursor: pointer; z-index: 10; }
+        
+        .wide-input-group { display: flex; gap: 5px; width: 100%; margin-bottom: 15px; }
+        .wide-input-group .field { margin-bottom: 0; flex-grow: 1; }
+
+        .list-item { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #333; font-size: 1.1rem; text-align: left; }
+        .del-btn { color: var(--danger); cursor: pointer; padding-left: 15px; font-weight: bold; font-size: 1.2rem; }
+
+        .io-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: #111; padding: 10px; border-top: 2px solid var(--gold); display: flex; gap: 10px; z-index: 200; }
+        .io-btn { flex: 1; padding: 12px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 0.8rem; text-transform: uppercase; }
+        .export-btn { background: var(--success); color: white; }
+        .import-btn { background: #3498db; color: white; }
+
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="char-selector">
+    <div class="tab-btn active" data-id="main" onclick="switchChar('main')">Гл</div>
+    <div class="tab-btn" data-id="1" onclick="switchChar('1')">1</div>
+    <div class="tab-btn" data-id="2" onclick="switchChar('2')">2</div>
+    <div class="tab-btn" data-id="3" onclick="switchChar('3')">3</div>
+    <div class="tab-btn" data-id="pet" onclick="switchChar('pet')">Пит</div>
+</div>
+
+<div class="grid">
+    <div class="col">
+        <div class="section">
+            <h2>ПЕРСОНАЖ 
+                <div class="header-btns">
+                    <span class="scroll-btn" onclick="openModal('modalBio')">📜</span>
+                    <div class="avatar-box" onclick="openModal('modalAvatar')">👤</div>
+                </div>
+            </h2>
+            <input type="text" id="name" class="field" placeholder="Имя героя..." oninput="upd('name', this.value)">
+            <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 10px;">
+                <input type="text" id="class" class="field" placeholder="Класс..." oninput="upd('class', this.value)">
+                <input type="number" id="lvl" class="field" placeholder="Ур." oninput="upd('lvl', this.value)">
+            </div>
+            <div style="font-size: 0.9rem; color: var(--gold); margin: 8px 0 4px; font-weight: bold;">ОПЫТ</div>
+            <input type="number" id="exp" class="field" oninput="upd('exp', this.value)">
+        </div>
+
+        <div class="section">
+            <h2>АТРИБУТЫ <span style="font-size:0.85rem; background:var(--gold); color:black; padding:3px 8px; border-radius:5px; font-weight: bold;">Очки: <span id="points">0</span></span></h2>
+            <div id="attrList"></div>
+        </div>
+
+        <div class="section">
+            <h2>РЕПУТАЦИЯ</h2>
+            <div class="rep-grid" id="repList"></div>
+        </div>
+
+        <div class="section">
+            <h2>ВРЕМЕННЫЕ ЭФФЕКТЫ</h2>
+            <div class="wide-input-group">
+                <input type="text" id="effInput" class="field" placeholder="Эффект...">
+                <button class="btn-ctrl plus" onclick="addItem('effects', 'effInput', 'effList')">+</button>
+            </div>
+            <div id="effList"></div>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="section">
+            <h2>ХАРАКТЕРИСТИКИ</h2>
+            <div id="statList"></div>
+            <div class="menu-grid">
+                <div class="menu-btn" onclick="openModal('modalBag')">🎒 РЮКЗАК</div>
+                <div class="menu-btn" onclick="openModal('modalQuests')">📜 КВЕСТЫ</div>
+                <div class="menu-btn" onclick="openModal('modalSkills')">⚔️ НАВЫКИ</div>
+                <div class="menu-btn" onclick="openModal('modalProfs')">🛠️ ПРОФЕССИИ</div>
+            </div>
+        </div>
+        <div class="section">
+            <h2>ЭКИПИРОВКА</h2>
+            <div id="equipList"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modalBio" class="modal"><div class="modal-content">
+    <span class="close" onclick="closeModal('modalBio')">&times;</span>
+    <h2 style="color:var(--gold); text-align:center">📜 БИОГРАФИЯ</h2>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+        <div><label class="equip-label">Раса</label><input type="text" id="bio-race" class="field" oninput="updBio('race', this.value)"></div>
+        <div><label class="equip-label">Пол</label><input type="text" id="bio-gender" class="field" oninput="updBio('gender', this.value)"></div>
+        <div><label class="equip-label">Возраст</label><input type="text" id="bio-age" class="field" oninput="updBio('age', this.value)"></div>
+        <div><label class="equip-label">Мировоззрение</label><input type="text" id="bio-align" class="field" oninput="updBio('align', this.value)"></div>
+    </div>
+    <label class="equip-label" style="margin-top:10px">История / Заметки</label>
+    <textarea id="bio-story" class="field" style="height:200px; resize:none" oninput="updBio('story', this.value)"></textarea>
+</div></div>
+
+<div id="modalBag" class="modal"><div class="modal-content">
+    <span class="close" onclick="closeModal('modalBag')">&times;</span>
+    <h2>🎒 РЮКЗАК</h2>
+    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:15px">
+        <input type="number" id="gold" class="field" oninput="upd('gold', this.value)" placeholder="Золот.">
+        <input type="number" id="food" class="field" oninput="upd('food', this.value)" placeholder="Еда">
+        <input type="number" id="arrows" class="field" oninput="upd('arrows', this.value)" placeholder="Стр.">
+    </div>
+    <div class="wide-input-group">
+        <input type="text" id="bagInput" class="field" placeholder="Предмет...">
+        <button class="btn-ctrl plus" onclick="addItem('bag', 'bagInput', 'bagList')">+</button>
+    </div>
+    <div id="bagList"></div>
+</div></div>
+
+<div id="modalQuests" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalQuests')">&times;</span><h2>📜 КВЕСТЫ</h2>
+<div class="wide-input-group"><input type="text" id="qInput" class="field"><button class="btn-ctrl plus" onclick="addItem('quests', 'qInput', 'qList')">+</button></div><div id="qList"></div></div></div>
+
+<div id="modalSkills" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalSkills')">&times;</span><h2>⚔️ НАВЫКИ</h2>
+<div class="wide-input-group"><input type="text" id="sInput" class="field"><button class="btn-ctrl plus" onclick="addItem('skills', 'sInput', 'sList')">+</button></div><div id="sList"></div></div></div>
+
+<div id="modalProfs" class="modal"><div class="modal-content"><span class="close" onclick="closeModal('modalProfs')">&times;</span><h2>🛠️ ПРОФЕССИИ</h2>
+<div class="wide-input-group"><input type="text" id="pInput" class="field"><button class="btn-ctrl plus" onclick="addItem('profs', 'pInput', 'profsList')">+</button></div><div id="profsList"></div></div></div>
+
+<div id="modalAvatar" class="modal"><div class="modal-content" style="text-align:center">
+    <span class="close" onclick="closeModal('modalAvatar')">&times;</span>
+    <h2>ПОРТРЕТ</h2>
+    <img src="" id="charImg" style="width:200px; height:200px; border-radius:10px; border:2px solid var(--gold); object-fit:cover; margin-bottom:15px">
+    <input type="file" id="fileInp" style="display:none" onchange="handleImg(this)">
+    <button class="menu-btn" style="width:100%" onclick="document.getElementById('fileInp').click()">ЗАГРУЗИТЬ ФОТО</button>
+</div></div>
+
+<div class="io-panel">
+    <button class="io-btn export-btn" onclick="exportData()">💾 Скачать сохранение</button>
+    <button class="io-btn import-btn" onclick="document.getElementById('importFile').click()">📂 Загрузить файл</button>
+    <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+</div>
+
+<script>
+    const factions = ['Люди','Эльфы','Орки','Гномы','Тролли','Пикси','Велиты','Дракены','Кат-шаки'];
+    const slots = ['Оружие 1','Оружие 2','Доспех','Амулет','Артефакт','Разное'];
+    const sKeys = ['сил','лов','инт','хар'];
+    const aKeys = ['оз','атк','защ','ом'];
+    
+    let curId = 'main';
+    let allChars = JSON.parse(localStorage.getItem('rpg_final_v1')) || {
+        main: createNewChar(), '1': createNewChar(), '2': createNewChar(), '3': createNewChar(), 'pet': createNewChar()
+    };
+
+    function createNewChar() {
+        return {
+            name:'', class:'', lvl:1, exp:0, gold:0, food:0, arrows:0, img:'',
+            stats:{сил:10, лов:10, инт:10, хар:10},
+            attrs:{оз:0, атк:0, защ:0, ом:0},
+            currentAttrs: {оз:0, ом:0}, // Хранение текущих значений
+            rep:{}, equip:{}, bag:[], quests:[], skills:[], profs:[], effects:[],
+            bio: { race: '', gender: '', age: '', align: '', story: '' }
+        };
+    }
+
+    function init() {
+        const renderC = (id, keys, target, fn) => {
+            document.getElementById(target).innerHTML = keys.map(k => {
+                let currentInput = (id === 'at' && (k === 'оз' || k === 'ом')) 
+                    ? `<input type="number" id="cur-${k}" class="cur-val-input" oninput="updCurAttr('${k}', this.value)" placeholder="Тек.">` 
+                    : '';
+                return `
+                <div class="row"><span>${k.toUpperCase()}</span>
+                <div style="display:flex; align-items:center">
+                ${currentInput}
+                <button class="btn-ctrl" onclick="${fn}('${k}',-1)">-</button>
+                <span id="${id}-${k}" class="val-display">0</span>
+                <button class="btn-ctrl" onclick="${fn}('${k}',1)">+</button></div></div>`;
+            }).join('');
+        };
+        renderC('st', sKeys, 'statList', 'modStat');
+        renderC('at', aKeys, 'attrList', 'modAttr');
+        document.getElementById('repList').innerHTML = factions.map(f => `<div class="rep-item"><span class="rep-label">${f}</span><span class="rep-val" onclick="promptRep('${f}')" id="rep-${f}">0</span></div>`).join('');
+        document.getElementById('equipList').innerHTML = slots.map(s => `<div style="margin-bottom:8px"><label class="equip-label">${s}</label><input type="text" class="field" oninput="updEquip('${s}', this.value)" id="eq-${s}"></div>`).join('');
+        render();
+    }
+
+    function switchChar(id) { curId = id; document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.id === id)); render(); }
+    function calculatePoints(c) { return Math.floor(c.attrs.оз / 3) + c.attrs.атк + c.attrs.защ + c.attrs.ом; }
+
+    function render() {
+        const c = allChars[curId];
+        if(!c.currentAttrs) c.currentAttrs = {оз:0, ом:0};
+
+        document.getElementById('name').value = c.name;
+        document.getElementById('class').value = c.class;
+        document.getElementById('lvl').value = c.lvl;
+        document.getElementById('exp').value = c.exp;
+        document.getElementById('gold').value = c.gold;
+        document.getElementById('food').value = c.food;
+        document.getElementById('arrows').value = c.arrows;
+        document.getElementById('points').innerText = calculatePoints(c);
+        document.getElementById('charImg').src = c.img || 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+        
+        // Текущие HP/MP
+        if(document.getElementById('cur-оз')) document.getElementById('cur-оз').value = c.currentAttrs.оз;
+        if(document.getElementById('cur-ом')) document.getElementById('cur-ом').value = c.currentAttrs.ом;
+
+        if(!c.bio) c.bio = { race: '', gender: '', age: '', align: '', story: '' };
+        ['race','gender','age','align','story'].forEach(k => document.getElementById('bio-'+k).value = c.bio[k] || '');
+
+        sKeys.forEach(k => document.getElementById(`st-${k}`).innerText = c.stats[k]);
+        aKeys.forEach(k => document.getElementById(`at-${k}`).innerText = c.attrs[k]);
+        factions.forEach(f => document.getElementById(`rep-${f}`).innerText = c.rep[f] || 0);
+        slots.forEach(s => document.getElementById(`eq-${s}`).value = c.equip[s] || '');
+        
+        const lists = {bag:'bagList', quests:'qList', skills:'sList', profs:'profsList', effects:'effList'};
+        Object.keys(lists).forEach(k => {
+            const el = document.getElementById(lists[k]);
+            if(el) el.innerHTML = (c[k] || []).map((item, i) => `<div class="list-item"><span>${item}</span><span class="del-btn" onclick="delItem('${k}',${i})">✕</span></div>`).join('');
+        });
+    }
+
+    function upd(k, v) { allChars[curId][k] = v; save(); }
+    function updBio(k, v) { allChars[curId].bio[k] = v; save(); }
+    function updEquip(s, v) { allChars[curId].equip[s] = v; save(); }
+    function updCurAttr(k, v) { allChars[curId].currentAttrs[k] = v; save(); }
+    function modStat(k, v) { allChars[curId].stats[k] += v; save(); render(); }
+    function modAttr(k, v) { if(v < 0 && allChars[curId].attrs[k] <= 0) return; allChars[curId].attrs[k] += v; save(); render(); }
+    function promptRep(f) { let v = prompt(`Репутация ${f}:`, allChars[curId].rep[f] || 0); if(v !== null) { allChars[curId].rep[f] = parseInt(v) || 0; render(); save(); } }
+    
+    function addItem(key, inpId, listId) {
+        let v = document.getElementById(inpId).value;
+        if(v) { if(!allChars[curId][key]) allChars[curId][key] = []; allChars[curId][key].push(v); document.getElementById(inpId).value = ''; save(); render(); }
+    }
+    function delItem(key, i) { allChars[curId][key].splice(i,1); save(); render(); }
+    function save() { localStorage.setItem('rpg_final_v1', JSON.stringify(allChars)); }
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    
+    function handleImg(i) {
+        const r = new FileReader();
+        r.onload = (e) => { allChars[curId].img = e.target.result; render(); save(); };
+        r.readAsDataURL(i.files[0]);
+    }
+
+    function exportData() {
+        const data = JSON.stringify(allChars, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rpg_chars_backup_${new Date().toLocaleDateString()}.json`;
+        a.click();
+    }
+
+    function importData(input) {
+        const file = input.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if(confirm('Загрузить данные из файла?')) { allChars = imported; save(); render(); }
+            } catch(err) { alert('Ошибка файла!'); }
+        };
+        reader.readAsText(file);
+    }
+
+    init();
+</script>
+</body>
+</html>
+
